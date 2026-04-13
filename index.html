@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Soyfa Super App</title>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <!-- Razorpay SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ORIGINAL FOOD CSS - 0% CHANGES */
+        :root { --primary-color: #ff6347; --secondary-color: #555; --background-start: #fceabb; --background-end: #f8b500; --title-shadow-color: #f0a000; --card-background: #ffffff; --border-radius: 12px; --shadow: 0 10px 30px rgba(0, 0, 0, 0.15); --text-color: #333; --step-active-color: #4CAF50; --step-inactive-color: #ccc; --nav-height: 60px; --content-pad: 15px; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; color: var(--text-color); }
+        body { background: linear-gradient(135deg, var(--background-start) 0%, var(--background-end) 100%); line-height: 1.6; padding-bottom: var(--nav-height); min-height: 100vh; transition: background 0.3s ease; }
+        #app-panel:not(.hidden) body { padding-top: 0; padding-bottom: var(--nav-height); }
+        .hidden { display: none !important; }
+        .container-food { padding-left: var(--content-pad); padding-right: var(--content-pad); max-width: 600px; margin: 0 auto; }
+        .content-panel.container-food { padding-top: var(--content-pad); padding-bottom: var(--content-pad); }
+        .qmart-hide-scroll::-webkit-scrollbar { display: none; } .qmart-hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .btn { padding: 12px 15px; border: none; border-radius: var(--border-radius); cursor: pointer; transition: all 0.3s ease; font-weight: bold; text-align: center; width: 100%; margin-top: 10px; font-size: 16px; }
+        .btn-primary { background-color: var(--primary-color); color: white; box-shadow: 0 4px 15px rgba(255, 99, 71, 0.4); }
+        .btn-secondary { background-color: #f1f1f1; color: var(--secondary-color); }
+        #auth-panel { display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; }
+        .auth-card { background: var(--card-background); padding: 30px; border-radius: var(--border-radius); box-shadow: var(--shadow); width: 90%; max-width: 350px; text-align: center; }
+        .auth-card input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height); background: var(--card-background); box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1); display: flex; justify-content: space-around; align-items: center; z-index: 1000; border-top: 1px solid #eee; }
+        .nav-item { text-align: center; flex-grow: 1; padding: 5px; cursor: pointer; color: #aaa; font-size: 11px; font-weight: bold; transition: 0.3s; }
+        .nav-item.active { color: var(--primary-color); transform: translateY(-2px); }
+        .app-title { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 32px; color: var(--primary-color); text-shadow: 2px 2px 0 var(--title-shadow-color), 4px 4px 0 #555, 6px 6px 8px rgba(0, 0, 0, 0.4); margin-top: 5px; margin-bottom: 15px; display: block; text-align: left; }
+        .search-container { position: relative; margin-bottom: 20px; }
+        .search-icon { position: absolute; top: 50%; right: 15px; transform: translateY(-50%); color: var(--primary-color); font-size: 18px; pointer-events: none; }
+        .restaurant-card { background: var(--card-background); padding: 0; margin-bottom: 15px; border-radius: var(--border-radius); box-shadow: var(--shadow); cursor: pointer; overflow: hidden; }
+        .restaurant-card-image { width: 100%; height: 150px; object-fit: cover; border-bottom: 1px solid #f0f0f0; }
+        .restaurant-card-details { padding: 15px; }
+        .order-card { background: var(--card-background); padding: 15px; margin-bottom: 15px; border-radius: var(--border-radius); box-shadow: var(--shadow); }
+        .profile-container-new { background: white; border-radius: 12px; padding: 0; box-shadow: var(--shadow); margin-bottom: 20px; overflow: hidden; }
+        .profile-row-new { display: flex; border-bottom: 1px solid #eee; padding: 16px; font-size: 14px; }
+        .profile-label-new { font-weight: 500; color: #555; width: 80px; flex-shrink: 0; }
+        .profile-value-new { font-weight: 400; color: #111; text-align: right; flex-grow: 1; word-break: break-word; }
+        .profile-btn-new { background: #f4f4f4; color: #333; font-weight: bold; font-size: 14px; text-align: center; padding: 14px; border-radius: 8px; margin: 10px 16px; cursor: pointer; border: none; width: calc(100% - 32px); display: block; }
+        .glass-card-book { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1); border: 1px solid rgba(255, 255, 255, 0.6); }
+        .glass-btn-book { background: linear-gradient(to right, #ff9966, #ff5e62); color: white; box-shadow: 0 4px 15px rgba(255, 94, 98, 0.4); }
+    </style>
+</head>
+<body id="main-body"> 
+
+    <!-- 1. AUTH PANEL -->
+    <div id="auth-panel" class="container-food">
+        <div class="auth-card" id="auth-main-card">
+            <h2 id="auth-title">Sign Up</h2> 
+            <input type="email" id="auth-email" placeholder="Email" required>
+            <input type="password" id="auth-password" placeholder="Password" required>
+            <input type="text" id="auth-name" placeholder="Name" required>
+            <input type="text" id="auth-phone" placeholder="Phone" required>
+            <input type="text" id="auth-city" placeholder="City" required> 
+            <input type="text" id="auth-pincode" placeholder="Pincode (For Food)" required> 
+            <input type="text" id="auth-address" placeholder="Address">
+            <button class="btn btn-primary" onclick="handleAuth();">Sign Up</button>
+            <p id="auth-error" style="color: var(--primary-color); margin-top: 15px;" class="hidden"></p>
+            <button class="btn btn-secondary" onclick="toggleAuthMode();">Switch to Login</button>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP PANEL -->
+    <div id="app-panel" class="hidden"> 
+        
+        <!-- ============================================================ -->
+        <!-- TAB 1: Q-COMMERCE (MART) UI -->
+        <!-- ============================================================ -->
+        <div id="grocery-view" class="hidden font-sans pb-24" style="background-color: #ffffff; min-height: 100vh;">
+            <header class="bg-white sticky top-0 z-40 border-b border-gray-100 p-3 flex justify-between items-center shadow-sm">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-2xl font-extrabold text-yellow-400 tracking-tighter" style="text-shadow: 1px 1px #0c831f;">Q-Mart</h1>
+                    <div class="ml-2 leading-tight">
+                        <p class="font-bold text-[13px] text-gray-800">Delivery in 12 minutes</p>
+                        <p class="text-[11px] text-gray-500">Select your location</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-6xl mx-auto p-4">
+                <!-- 1. Welcome -->
+                <h2 id="user-greeting-mart" class="text-xl font-bold text-gray-800 mb-3">Welcome!</h2>
+                
+                <!-- 2. Search -->
+                <div class="search-container mb-5">
+                    <input type="text" id="mart-search" placeholder="Search groceries, snacks..." onkeyup="filterMart(this.value);" class="w-full p-3 rounded-xl border border-gray-200 outline-none shadow-sm text-sm pl-10 bg-gray-50">
+                    <span class="search-icon" style="left: 15px; color: #888;">🔍</span>
+                </div>
+
+                <!-- 3. Banners (Slider) -->
+                <div id="mart-banners" class="flex gap-4 overflow-x-auto qmart-hide-scroll snap-x mb-6">
+                    <!-- Banners loaded dynamically -->
+                </div>
+
+                <!-- 4. Categories -->
+                <div id="groc-categories" class="flex gap-5 overflow-x-auto qmart-hide-scroll mb-8 pb-2"></div>
+                
+                <!-- 5. Products -->
+                <div id="groc-products-container"></div>
+            </div>
+
+            <!-- Checkout Bar -->
+            <div id="groc-checkout-bar" class="fixed bottom-[60px] left-0 w-full bg-white p-3 shadow-[0_-4px_10px_rgba(0,0,0,0.08)] border-t border-gray-200 z-40 hidden">
+                <div class="max-w-6xl mx-auto flex justify-between items-center px-2">
+                    <div>
+                        <p class="text-sm font-extrabold text-gray-800"><span id="groc-item-count">0</span> Items</p>
+                        <p class="text-[11px] text-[#0c831f] font-bold mt-0.5">+ ₹<span id="groc-del-charge">0</span> Delivery</p>
+                    </div>
+                    <button onclick="payWithRazorpay('GROCERY')" class="bg-[#0c831f] text-white px-6 py-3 rounded-xl font-bold shadow-md hover:bg-green-700 flex items-center gap-2">
+                        Proceed ₹<span id="groc-final-total">0</span> 👉
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: FOOD DELIVERY -->
+        <!-- ============================================================ -->
+        <div id="home-view" class="content-panel container-food hidden">
+            <h1 class="app-title">Soyfa Food</h1> 
+            <div class="search-container">
+                <input type="text" id="restaurant-search" placeholder="Search restaurants..." onkeyup="filterRestaurants(this.value);" style="width: 100%; padding: 12px 45px 12px 15px; border: 1px solid #ddd; border-radius: var(--border-radius); font-size: 16px; outline: none;">
+                <span class="search-icon">🔍</span>
+            </div>
+            <h2>Restaurants near you</h2>
+            <div id="restaurants-list"><p>Loading...</p></div>
+        </div>
+
+        <div id="menu-view" class="content-panel container-food hidden">
+            <h1 class="app-title">Soyfa Food</h1> 
+            <img id="menu-restaurant-image" src="" style="width: 100%; height: 180px; object-fit: cover; border-radius: var(--border-radius); box-shadow: var(--shadow);">
+            <h2 id="menu-restaurant-name" style="margin-top: 15px;">Restaurant</h2>
+            <p id="menu-restaurant-cuisine" style="color: #777; margin-bottom: 15px;"></p>
+            <div id="menu-scroll-wrapper"><div id="menu-items-list"></div></div>
+            
+            <div style="position: fixed; bottom: var(--nav-height); left: 0; right: 0; background: var(--card-background); padding: 10px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: flex; gap: 10px; z-index: 999;">
+                <button class="btn btn-secondary" onclick="showPanel('home-view');" style="margin:0; flex:1;">← Back</button>
+                <button class="btn btn-primary" onclick="showCart('FOOD');" style="margin:0; flex:2;">View Cart (₹<span id="cart-total-display">0.00</span>)</button>
+            </div>
+        </div>
+
+        <!-- Food Cart -->
+        <div id="cart-view" class="content-panel container-food hidden">
+            <h1 class="app-title">Food Cart</h1> 
+            <div id="cart-items-list"></div>
+            <div id="checkout-section" class="hidden">
+                <div style="background: white; padding: 20px; border-radius: 12px; margin-top: 20px; box-shadow: var(--shadow);">
+                    <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span> <span>₹<span id="cart-subtotal">0.00</span></span></div>
+                    <div style="display: flex; justify-content: space-between;"><span>Delivery Fee:</span> <span>₹<span id="cart-delivery-fee">0.00</span></span></div>
+                    <hr style="margin: 10px 0; border-top: 1px dashed #ddd;">
+                    <div style="font-size: 1.2em; font-weight: bold; color: var(--primary-color); display: flex; justify-content: space-between;">
+                        <span>Total to Pay:</span> <span>₹<span id="cart-total">0.00</span></span>
+                    </div>
+                </div>
+                <button class="btn btn-primary" style="margin-top: 20px; font-size: 18px; padding: 15px; background: #007bff;" onclick="payWithRazorpay('FOOD');">
+                    🛡️ PAY ONLINE
+                </button>
+            </div>
+             <button class="btn btn-secondary" style="margin-top: 20px;" onclick="showPanel('home-view');">← Continue Shopping</button>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: BOOKS STORE -->
+        <!-- ============================================================ -->
+        <div id="books-view" class="hidden font-sans pb-24" style="min-height: 100vh;">
+            <div class="max-w-md mx-auto p-4 pt-6">
+                <header class="flex justify-between items-center mb-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl shadow-sm">
+                    <div><h2 class="font-bold text-2xl text-gray-800">System Book</h2><p class="text-xs text-orange-500 font-bold tracking-wide">Premium Store</p></div>
+                </header>
+                <div class="flex justify-center mb-5"><div class="bg-white p-1 rounded-full flex w-full max-w-[320px] relative shadow-sm border border-gray-200"><div id="sliderBg" class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-gradient-to-r from-orange-400 to-red-500 rounded-full shadow-md transition-transform duration-300"></div><button onclick="setMedium('Hindi')" id="btnMedHindi" class="flex-1 relative z-10 text-[12px] font-bold py-2.5 text-white tracking-wide">HINDI</button><button onclick="setMedium('English')" id="btnMedEnglish" class="flex-1 relative z-10 text-[12px] font-bold py-2.5 text-gray-500 tracking-wide">ENGLISH</button></div></div>
+                <div id="catContainer" class="flex gap-3 mb-6 overflow-x-auto pb-3 pt-1 px-1 qmart-hide-scroll whitespace-nowrap"></div>
+                <div id="prodList" class="grid grid-cols-2 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- Book Checkout -->
+        <div id="bookCheckoutModal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-end justify-center p-4">
+            <div class="bg-white w-full max-w-md p-6 rounded-2xl shadow-2xl">
+                <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-xl text-gray-800">Book Checkout</h3><button onclick="document.getElementById('bookCheckoutModal').classList.add('hidden')" class="text-gray-400 text-2xl">&times;</button></div>
+                <div class="flex gap-4 mb-4 bg-orange-50 p-3 rounded-xl border border-orange-100"><img id="buyImg" class="w-16 h-16 rounded-lg object-cover bg-white shadow-sm"><div class="flex-1"><h4 id="buyTitle" class="font-bold text-sm text-gray-800">Book</h4></div></div>
+                <div class="bg-gray-50 rounded-xl p-4 mb-6 border border-gray-100 text-sm"><div class="flex justify-between mb-2"><span>Price</span> <span id="chkPrice" class="font-semibold">₹0</span></div><div class="flex justify-between mb-2 text-gray-500"><span>Delivery</span> <span id="chkDel" class="font-semibold">+₹0</span></div><div class="flex justify-between font-bold text-lg text-gray-800 mt-2 border-t pt-2"><span>Total</span> <span id="bookBillTotal" class="text-orange-600">₹0</span></div></div>
+                <button onclick="payWithRazorpay('BOOK')" class="w-full glass-btn-book py-3.5 rounded-xl font-bold shadow-xl text-lg text-white">PAY ONLINE</button>
+            </div>
+        </div>
+
+        <!-- TAB 4 & 5: ORDERS & PROFILE -->
+        <div id="orders-view" class="content-panel container-food hidden"><h1 class="app-title">My Orders</h1><div id="orders-list"><p>Loading...</p></div></div>
+        <div id="profile-view" class="content-panel container-food hidden">
+            <div id="profile-display-mode">
+                <div class="profile-container-new">
+                    <div class="profile-row-new"><span class="profile-label-new">Name:</span><span class="profile-value-new" id="display-name">N/A</span></div>
+                    <div class="profile-row-new"><span class="profile-label-new">Phone:</span><span class="profile-value-new" id="display-phone">N/A</span></div>
+                    <div class="profile-row-new"><span class="profile-label-new">City:</span><span class="profile-value-new" id="display-city">N/A</span></div>
+                    <div class="profile-row-new"><span class="profile-label-new">Pincode:</span><span class="profile-value-new" id="display-pincode">N/A</span></div>
+                    <div class="profile-row-new"><span class="profile-label-new">Address:</span><span class="profile-value-new" id="display-address">N/A</span></div>
+                </div>
+                <div class="profile-container-new"><button class="profile-btn-new" onclick="toggleProfileEditMode(true);">Edit Profile</button></div>
+                <div class="profile-container-new"><button class="profile-btn-new text-red-500" onclick="customerLogout();">Logout</button></div>
+            </div>
+            <div id="profile-edit-form" class="profile-container-new p-4 hidden">
+                <input type="text" id="profile-name" placeholder="Name" class="w-full p-3 mb-2 border rounded-lg outline-none">
+                <input type="text" id="profile-phone" placeholder="Phone" class="w-full p-3 mb-2 border rounded-lg outline-none">
+                <input type="text" id="profile-pincode" placeholder="Pincode" class="w-full p-3 mb-2 border rounded-lg outline-none"> 
+                <input type="text" id="profile-address" placeholder="Address" class="w-full p-3 mb-2 border rounded-lg outline-none">
+                <button class="profile-btn-new" style="background: var(--primary-color); color: white;" onclick="updateProfile();">Save Profile</button>
+            </div>
+        </div>
+
+        <!-- NAVIGATION -->
+        <nav class="bottom-nav">
+            <div class="nav-item active" data-panel="grocery-view" onclick="showPanel('grocery-view');"><i class="fa-solid fa-basket-shopping text-xl mb-1"></i><br>Mart</div>
+            <div class="nav-item" data-panel="home-view" onclick="showPanel('home-view');"><i class="fa-solid fa-burger text-xl mb-1"></i><br>Food</div>
+            <div class="nav-item" data-panel="books-view" onclick="showPanel('books-view');"><i class="fa-solid fa-book text-xl mb-1"></i><br>Books</div>
+            <div class="nav-item" data-panel="orders-view" onclick="showPanel('orders-view');"><i class="fa-solid fa-receipt text-xl mb-1"></i><br>Orders</div>
+            <div class="nav-item" data-panel="profile-view" onclick="showPanel('profile-view');"><i class="fa-solid fa-user text-xl mb-1"></i><br>Profile</div>
+        </nav>
+    </div>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyACNrzJgRGKmn8JsRuS_2b7RecPIfahTvQ", databaseURL: "https://singup-aec8c-default-rtdb.firebaseio.com", projectId: "singup-aec8c" };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth(), db = firebase.database();
+
+        let customerProfile = {};
+        const RAZORPAY_KEY = "rzp_live_Ry7zglI0OnE1Jo"; 
+        let isSignUpMode = true; let currentOrderType = 'GROCERY'; 
+
+        let groceryCart = {}, foodCart = [];
+        let allRestaurantsData = {}, allMartData = [], allMartBanners = [], allBookCats = [], allBooks = [];
+        let currentBookMed = 'Hindi', currentBookCat = 'all', selectedBook = null;
+
+        document.addEventListener('DOMContentLoaded', () => { toggleAuthMode(true); seedDemoData(); });
+        
+        // --- Auto Demo Data Injector ---
+        function seedDemoData() {
+            db.ref('isSeeded').once('value', s => {
+                if(!s.val()) {
+                    // Seed Mart
+                    db.ref('qmart/banners').push().set({img: "https://m.media-amazon.com/images/I/71Xm0S-uL0L._SX3000_.jpg"});
+                    db.ref('qmart/categories').push().set({name: "Snacks", img: "https://cdn-icons-png.flaticon.com/512/2553/2553691.png"});
+                    db.ref('qmart/products').push().set({name: "Lays Classic", cat: "Snacks", price: 20, deliveryCharge: 10, weight: "50g", img: "https://m.media-amazon.com/images/I/71v2E0BwVLL.jpg"});
+                    // Seed Books
+                    db.ref('books/categories').push().set({name: "Science", medium: "English"});
+                    db.ref('books/items').push().set({title: "Physics Master", cat: "Science", medium: "English", price: 300, deliveryCharge: 40, img: "https://via.placeholder.com/150/0000FF/808080?Text=Physics"});
+                    db.ref('isSeeded').set(true);
+                }
+            });
+        }
+
+        // --- Auth ---
+        function toggleAuthMode(force) { isSignUpMode = typeof force === 'boolean' ? force : !isSignUpMode; document.getElementById('auth-title').textContent = isSignUpMode ? 'Sign Up' : 'Login'; document.getElementById('auth-action-btn').textContent = isSignUpMode ? 'Sign Up' : 'Login'; ['auth-name','auth-phone','auth-city','auth-pincode','auth-address'].forEach(id => document.getElementById(id).classList.toggle('hidden', !isSignUpMode)); document.querySelector('.auth-card button:nth-of-type(2)').textContent = isSignUpMode ? 'Switch to Login' : 'Switch to Sign Up'; }
+        function handleAuth() { 
+            const e = document.getElementById('auth-email').value, p = document.getElementById('auth-password').value, err = document.getElementById('auth-error'); err.classList.add('hidden'); 
+            if (isSignUpMode) { 
+                const n=document.getElementById('auth-name').value, ph=document.getElementById('auth-phone').value, c=document.getElementById('auth-city').value, pc=document.getElementById('auth-pincode').value; 
+                if(!n||!e||!p||!ph||!c||!pc) return (err.textContent="Fill all fields.", err.classList.remove('hidden')); 
+                auth.createUserWithEmailAndPassword(e,p).then(uc=>{ db.ref(`customers/${uc.user.uid}`).set({name:n,email:e,phone:ph,city:c,pincode:pc,address:document.getElementById('auth-address').value||'N/A',createdAt:new Date().toISOString()}); }).catch(e=>{err.textContent=e.message;err.classList.remove('hidden');}); 
+            } else { auth.signInWithEmailAndPassword(e,p).catch(e=>{err.textContent=e.message;err.classList.remove('hidden');}); } 
+        }
+        function customerLogout() { auth.signOut(); }
+
+        auth.onAuthStateChanged(u => { 
+            if(u) { document.getElementById('auth-panel').classList.add('hidden'); document.getElementById('app-panel').classList.remove('hidden'); loadCustomerData(u.uid); showPanel('grocery-view'); } 
+            else { document.getElementById('auth-panel').classList.remove('hidden'); document.getElementById('app-panel').classList.add('hidden'); toggleAuthMode(true); } 
+        });
+
+        function loadCustomerData(uid) { 
+            db.ref(`customers/${uid}`).on('value', s => { 
+                customerProfile = s.val() || {}; 
+                if(!customerProfile.email && auth.currentUser.email) customerProfile.email = auth.currentUser.email; 
+                if(document.getElementById('user-greeting-mart')) document.getElementById('user-greeting-mart').textContent = `Welcome, ${customerProfile.name ? customerProfile.name.split(' ')[0] : 'User'}!`; 
+                ['name','email','phone','city','pincode','address'].forEach(f => document.getElementById(`display-${f}`).textContent = customerProfile[f] || 'N/A'); 
+                loadRestaurants(); loadGroceryData(); loadBooksData();
+            }); 
+        }
+        function toggleProfileEditMode(e) { document.getElementById('profile-display-mode').classList.toggle('hidden', e); document.getElementById('profile-edit-form').classList.toggle('hidden', !e); if(e) ['name','phone','city','pincode','address'].forEach(f => document.getElementById(`profile-${f}`).value = customerProfile[f] || ''); }
+        function updateProfile() { const u = { name: document.getElementById('profile-name').value.trim(), phone: document.getElementById('profile-phone').value.trim(), city: document.getElementById('profile-city').value.trim(), pincode: document.getElementById('profile-pincode').value.trim(), address: document.getElementById('profile-address').value.trim() || 'N/A' }; db.ref(`customers/${auth.currentUser.uid}`).update(u).then(() => { alert('Saved!'); toggleProfileEditMode(false); }); }
+
+        function showPanel(panelId) {
+            document.querySelectorAll('.content-panel, #grocery-view, #books-view').forEach(p => p.classList.add('hidden'));
+            document.getElementById(panelId).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.querySelector(`.nav-item[data-panel="${panelId}"]`)?.classList.add('active');
+            if(panelId === 'grocery-view') document.getElementById('main-body').style.background = '#ffffff';
+            else if(panelId === 'books-view') document.getElementById('main-body').style.background = 'linear-gradient(135deg, #ffffff 0%, #fff1c1 50%, #ffcc80 100%)';
+            else document.getElementById('main-body').style.background = 'linear-gradient(135deg, var(--background-start) 0%, var(--background-end) 100%)';
+            if(panelId === 'orders-view') loadOrders();
+        }
+
+        // ===================== Q-MART =====================
+        function loadGroceryData() {
+            db.ref('qmart').on('value', s => {
+                const data = s.val() || {};
+                allMartBanners = Object.values(data.banners || {});
+                const cats = Object.values(data.categories || {});
+                allMartData = Object.values(data.products || {});
+                
+                // Banners
+                if(allMartBanners.length > 0) {
+                    document.getElementById('mart-banners').innerHTML = allMartBanners.map(b => `<img src="${b.img}" class="w-[85%] h-36 object-cover rounded-xl snap-center flex-shrink-0 border">`).join('');
+                }
+                
+                document.getElementById('groc-categories').innerHTML = cats.map(c => `<div class="flex flex-col items-center min-w-[75px]"><div class="bg-gray-50 w-16 h-16 rounded-full flex justify-center items-center p-3 mb-1"><img src="${c.img}" class="w-full h-full object-contain"></div><span class="text-[11px] font-bold text-gray-700">${c.name}</span></div>`).join('');
+                filterMart('');
+            });
+        }
+        function filterMart(search) {
+            search = search.toLowerCase(); const cats = [...new Set(allMartData.map(p => p.cat))];
+            document.getElementById('groc-products-container').innerHTML = cats.map(cat => {
+                const pList = allMartData.filter(p => p.cat === cat && p.name.toLowerCase().includes(search));
+                if(pList.length===0) return '';
+                return `<div class="mb-8"><div class="flex justify-between items-end mb-4"><h2 class="text-lg font-extrabold text-gray-800">${cat}</h2><span class="text-sm text-green-700 font-semibold cursor-pointer">see all</span></div><div class="flex gap-4 overflow-x-auto qmart-hide-scroll pb-2">` + 
+                pList.map(p => `<div class="bg-white border border-gray-100 rounded-xl p-3 w-40 flex-shrink-0 shadow-sm"><img src="${p.img}" class="h-24 w-full object-contain mb-2"><div class="bg-gray-100 text-[9px] text-gray-600 font-bold px-1.5 py-0.5 rounded w-max mb-1">⏱️ 12 MINS</div><h3 class="font-semibold text-gray-800 text-[13px] leading-tight line-clamp-2 h-10">${p.name}</h3><p class="text-xs text-gray-500 mt-1 mb-2">${p.weight}</p><div class="mt-auto flex justify-between items-center"><span class="font-bold text-sm text-gray-900 block">₹${p.price}</span><button onclick="addGroceryCart('${p.id}','${p.name}',${p.price},${p.deliveryCharge||0})" class="border border-green-600 text-green-600 bg-green-50 text-[11px] font-extrabold px-4 py-1.5 rounded-lg uppercase">ADD</button></div></div>`).join('') + `</div></div>`;
+            }).join('');
+        }
+        function addGroceryCart(id, name, price, del) { if(groceryCart[id]) groceryCart[id].qty++; else groceryCart[id] = {id, name, price, del, qty: 1}; updateGroceryCartUI(); }
+        function updateGroceryCartUI() {
+            let subtotal = 0, count = 0, del = 0;
+            for(let k in groceryCart) { subtotal += groceryCart[k].price * groceryCart[k].qty; count += groceryCart[k].qty; del += (groceryCart[k].del * groceryCart[k].qty); }
+            document.getElementById('groc-item-count').textContent = count; document.getElementById('groc-del-charge').textContent = del;
+            document.getElementById('groc-final-total').textContent = subtotal > 0 ? subtotal + del : 0;
+            document.getElementById('groc-checkout-bar').classList.toggle('hidden', count === 0);
+        }
+
+        // ===================== FOOD =====================
+        function loadRestaurants() { db.ref('restaurants').on('value', s => { allRestaurantsData = s.val() || {}; filterRestaurants(''); }); }
+        function filterRestaurants(term) {
+            const list = document.getElementById('restaurants-list'); list.innerHTML = ''; let search = term.toLowerCase(); let found = false;
+            Object.keys(allRestaurantsData).forEach(id => {
+                const r = allRestaurantsData[id];
+                if (r.approved && r.pincode === customerProfile.pincode && (r.name.toLowerCase().includes(search) || (r.cuisine||'').toLowerCase().includes(search))) {
+                    found = true;
+                    list.innerHTML += `<div class="restaurant-card" onclick="viewMenu('${id}','${r.name}','${r.cuisine}','${r.imageUrl}');"><img src="${r.imageUrl}" class="restaurant-card-image"><div class="restaurant-card-details"><h3><span>${r.name}</span><span class="rating-chip">⭐ ${r.avgRating||'New'}</span></h3><p>${r.cuisine}</p></div></div>`;
+                }
+            });
+            if(!found) list.innerHTML = '<p style="color:red; font-size:12px;">No restaurants found for your Pincode.</p>';
+        }
+        function viewMenu(rId, name, cuisine, img) {
+            document.getElementById('menu-restaurant-name').textContent = name; document.getElementById('menu-restaurant-cuisine').textContent = cuisine; document.getElementById('menu-restaurant-image').src = img;
+            const list = document.getElementById('menu-items-list'); list.innerHTML = '<p>Loading menu...</p>';
+            db.ref(`menus/${rId}`).once('value', s => {
+                const m = s.val()||{}; list.innerHTML = '';
+                Object.keys(m).forEach(k => { 
+                    if(m[k].available!==false) 
+                    list.innerHTML += `<div style="display:flex; background:white; padding:15px; border-radius:12px; margin-bottom:10px; box-shadow:0 2px 5px rgba(0,0,0,0.05); align-items:center;">
+                    ${m[k].img ? `<img src="${m[k].img}" style="width:60px;height:60px;border-radius:8px;object-fit:cover;margin-right:15px;">` : ''}
+                    <div style="flex-grow:1;"><h4 style="font-size:1em; font-weight:bold;">${m[k].name}</h4><div style="font-weight:bold; color:var(--primary-color);">₹${m[k].price}</div></div><button onclick="addFoodCart({id:'${k}',name:'${m[k].name}',price:${m[k].price},restaurantId:'${rId}',del: ${m[k].deliveryCharge||50}})" style="padding:5px 15px; background:var(--primary-color); color:white; border:none; border-radius:20px; font-weight:bold; font-size:12px;">ADD</button></div>`; 
+                });
+            });
+            showPanel('menu-view');
+        }
+        function addFoodCart(item) { if(foodCart.length>0 && foodCart[0].restaurantId !== item.restaurantId) { if(!confirm(`Clear cart?`)) return; foodCart=[]; } const ex = foodCart.find(i=>i.id===item.id); if(ex) ex.quantity++; else foodCart.push({...item, quantity:1}); updateFoodCartDisplay(); }
+        function updateFoodCartItem(id, change) { const i=foodCart.find(x=>x.id===id); if(i) { i.quantity+=change; if(i.quantity<=0) foodCart=foodCart.filter(x=>x.id!==id); updateFoodCartDisplay(); renderFoodCart(); } }
+        function updateFoodCartDisplay() {
+            let sub = 0, del = 0; foodCart.forEach(i => { sub += i.price * i.quantity; del = i.del; });
+            const total = sub>0 ? sub+del : 0;
+            document.getElementById('cart-total-display').textContent = total.toFixed(2); document.getElementById('cart-subtotal').textContent = sub.toFixed(2); document.getElementById('cart-total').textContent = total.toFixed(2); document.getElementById('cart-delivery-fee').textContent = del.toFixed(2);
+        }
+        function showCart(type) { if(type === 'FOOD') { renderFoodCart(); showPanel('cart-view'); } }
+        function renderFoodCart() {
+            const list = document.getElementById('cart-items-list'); list.innerHTML = '';
+            if (foodCart.length === 0) { list.innerHTML = `<p>Cart is empty</p>`; document.getElementById('checkout-section').classList.add('hidden'); } 
+            else { foodCart.forEach(i => list.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px; background:white; border-radius:8px; margin-bottom:10px;"><div><h4 style="font-weight:bold; font-size:14px;">${i.name}</h4><p style="color:#777; font-size:12px;">₹${i.price}</p></div><div style="display:flex; align-items:center; gap:10px;"><button onclick="updateFoodCartItem('${i.id}',-1)" style="width:25px;height:25px;border-radius:50%;border:none;">-</button><span>${i.quantity}</span><button onclick="updateFoodCartItem('${i.id}',1)" style="width:25px;height:25px;border-radius:50%;border:none;">+</button></div></div>`); document.getElementById('checkout-section').classList.remove('hidden'); }
+        }
+
+        // ===================== BOOKS =====================
+        function loadBooksData() {
+            db.ref('books').on('value', s => {
+                const data = s.val() || { categories: {}, items: {} };
+                allBookCats = Object.values(data.categories || {}); allBooks = Object.values(data.items || {});
+                filterBooksView();
+            });
+        }
+        function setMedium(m) {
+            currentBookMed = m; currentBookCat = 'all'; 
+            document.getElementById('sliderBg').style.transform = m==='Hindi' ? 'translateX(0)' : 'translateX(100%)';
+            document.getElementById('btnMedHindi').className = m==='Hindi' ? 'flex-1 relative z-10 text-[12px] font-bold py-2.5 text-white tracking-wide' : 'flex-1 relative z-10 text-[12px] font-bold py-2.5 text-gray-500 tracking-wide';
+            document.getElementById('btnMedEnglish').className = m==='English' ? 'flex-1 relative z-10 text-[12px] font-bold py-2.5 text-white tracking-wide' : 'flex-1 relative z-10 text-[12px] font-bold py-2.5 text-gray-500 tracking-wide';
+            filterBooksView();
+        }
+        function setBookCat(c) { currentBookCat = c; filterBooksView(); }
+        function filterBooksView() {
+            document.getElementById('catContainer').innerHTML = `<button class="${currentBookCat === 'all' ? 'bg-gradient-to-r from-orange-400 to-red-500 text-white shadow-lg' : 'bg-white text-gray-700 border'} px-6 py-2 rounded-full text-xs font-bold shrink-0" onclick="setBookCat('all')">All</button>` + allBookCats.filter(c=>c.medium===currentBookMed).map(cat => `<button class="${currentBookCat === cat.name ? 'bg-gradient-to-r from-orange-400 to-red-500 text-white shadow-lg' : 'bg-white text-gray-700 border'} px-6 py-2 rounded-full text-xs font-bold shrink-0" onclick="setBookCat('${cat.name}')">${cat.name}</button>`).join('');
+            let filtered = allBooks.filter(p => p.medium === currentBookMed);
+            if(currentBookCat !== 'all') filtered = filtered.filter(p => p.cat === currentBookCat);
+            document.getElementById('prodList').innerHTML = filtered.map(p => `<div class="glass-card-book p-3 flex flex-col h-full"><div class="h-32 bg-gray-100 rounded-xl overflow-hidden mb-3"><img src="${p.img}" class="w-full h-full object-cover"></div><div class="flex-1 flex flex-col"><h3 class="font-bold text-gray-800 text-sm leading-tight mb-1 line-clamp-2">${p.title}</h3><div class="mt-auto pt-2 flex flex-col"><div class="mb-2"><span class="block text-lg font-bold text-orange-600 leading-none">₹${p.price}</span></div><button onclick="openBookBuy('${p.id}')" class="w-full bg-gradient-to-r from-orange-400 to-red-500 text-white py-2 rounded-lg text-xs font-bold">BUY</button></div></div></div>`).join('');
+        }
+        function openBookBuy(id) {
+            selectedBook = allBooks.find(p => p.id === id);
+            document.getElementById('buyImg').src = selectedBook.img; document.getElementById('buyTitle').innerText = selectedBook.title; 
+            document.getElementById('chkPrice').innerText = "₹" + selectedBook.price; document.getElementById('chkDel').innerText = "+₹" + selectedBook.deliveryCharge;
+            document.getElementById('bookBillTotal').innerText = "₹" + (parseInt(selectedBook.price) + parseInt(selectedBook.deliveryCharge));
+            document.getElementById('bookCheckoutModal').classList.remove('hidden');
+        }
+
+        // ===================== RAZORPAY PAYMENT =====================
+        function payWithRazorpay(type) {
+            let n, p, a, sub, total, del;
+            currentOrderType = type;
+
+            if(type === 'GROCERY') {
+                sub = 0; del = 0; for(let k in groceryCart) { sub += groceryCart[k].price * groceryCart[k].qty; del += groceryCart[k].del * groceryCart[k].qty; }
+                if(sub <= 0) return alert('Mart Cart is empty'); total = sub + del;
+                n = customerProfile.name; p = customerProfile.phone; a = customerProfile.address;
+                if(!n || !p || a === 'N/A' || !a) return alert("Please update your full address in Profile first!");
+            } else if (type === 'FOOD') {
+                if(foodCart.length === 0) return alert('Food Cart is empty');
+                n = document.getElementById('checkout-name').value.trim(); p = document.getElementById('checkout-phone').value.trim(); a = document.getElementById('checkout-address').value.trim();
+                if(!n||!p||!a) return alert('Fill delivery details in cart.');
+                sub = foodCart.reduce((s,i)=>s+(i.price*i.quantity),0); del = foodCart[0].del; total = sub + del;
+            } else if (type === 'BOOK') {
+                n = customerProfile.name; p = customerProfile.phone; a = customerProfile.address;
+                if(!n || !p || a === 'N/A' || !a) return alert("Update profile address first!");
+                sub = parseInt(selectedBook.price); del = parseInt(selectedBook.deliveryCharge); total = sub + del;
+                document.getElementById('bookCheckoutModal').classList.add('hidden');
+            }
+            
+            var options = {
+                "key": RAZORPAY_KEY, "amount": total * 100, "currency": "INR", "name": "Soyfa " + type, "description": "Order Payment",
+                "handler": function (response) { saveOrder(response.razorpay_payment_id, n, p, a, sub, del, total); },
+                "prefill": { "name": n, "contact": p }, "theme": { "color": type==='GROCERY' ? "#0c831f" : (type==='BOOK' ? "#ff5e62" : "#ff6347") }
+            };
+            var rzp1 = new Razorpay(options); rzp1.open();
+        }
+
+        function saveOrder(txnId, n, p, a, sub, del, total) {
+            let itemsToSave = [];
+            if(currentOrderType === 'GROCERY') itemsToSave = Object.values(groceryCart).map(i=>({name:i.name,price:i.price,quantity:i.qty}));
+            else if(currentOrderType === 'FOOD') itemsToSave = foodCart.map(i=>({name:i.name,price:i.price,quantity:i.quantity}));
+            else if(currentOrderType === 'BOOK') itemsToSave = [{name: selectedBook.title, price: selectedBook.price, quantity: 1}];
+            
+            const orderRef = db.ref('orders').push();
+            orderRef.set({
+                orderId: orderRef.key, customerUid: auth.currentUser.uid, orderType: currentOrderType,
+                items: itemsToSave, subtotal: sub, deliveryFee: del, totalAmount: total, paymentMethod: 'RAZORPAY', txnId: txnId, 
+                customerName: n, phone: p, address: a, status: 'PLACED', createdAt: new Date().toISOString()
+            }).then(()=>{
+                alert('Payment Successful!');
+                if(currentOrderType === 'GROCERY') { groceryCart = {}; updateGroceryCartUI(); } 
+                else if(currentOrderType === 'FOOD') { foodCart = []; document.getElementById('cart-view').classList.add('hidden'); }
+                showPanel('orders-view');
+            });
+        }
+
+        // ===================== ORDERS =====================
+        function loadOrders() {
+            const list = document.getElementById('orders-list'); list.innerHTML = '<p>Loading...</p>';
+            db.ref('orders').orderByChild('customerUid').equalTo(auth.currentUser.uid).on('value', s => {
+                const oStr = s.val()||{}; list.innerHTML = '';
+                const oArr = Object.values(oStr).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+                if(oArr.length===0) return list.innerHTML='<p>No orders yet.</p>';
+                oArr.forEach(o => {
+                    let tag = ""; let bg = "";
+                    if(o.orderType === 'GROCERY') { tag = `🛒 MART`; bg = "#0c831f"; }
+                    else if(o.orderType === 'FOOD') { tag = `🍔 FOOD`; bg = "#ff6347"; }
+                    else if(o.orderType === 'BOOK') { tag = `📚 BOOK`; bg = "#ff9966"; }
+                    
+                    list.innerHTML += `<div class="order-card" style="border-left: 4px solid ${bg}"><div class="order-header"><h4 style="font-size:12px; font-weight:bold; color:${bg};">${tag} #${o.orderId.substring(0,6)}</h4><span class="order-status" style="background:${bg}">${o.status}</span></div><p>Total: <strong>₹${o.totalAmount} (PAID)</strong></p><p style="font-size:0.9em;color:#777;margin-top:5px;">${o.items.map(i=>`${i.name} x${i.quantity}`).join(', ')}</p></div>`;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
